@@ -3,7 +3,10 @@ import { useState, useEffect, useCallback } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
-import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint } from "lucide-react";
+import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint, Lock, Mail, Eye, EyeOff, UserPlus, LogIn } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 // ─── 3D Warp Tunnel ───
 function WarpTunnel({ active }: { active: boolean }) {
@@ -23,11 +26,11 @@ function WarpTunnel({ active }: { active: boolean }) {
     return pos;
   }, []);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!meshRef.current) return;
     const geo = meshRef.current.geometry;
     const posAttr = geo.attributes.position as THREE.BufferAttribute;
-    
+
     speedRef.current = active
       ? Math.min(speedRef.current + delta * 2, 8)
       : Math.max(speedRef.current - delta * 0.5, 0.02);
@@ -81,9 +84,52 @@ interface StartPageProps {
 }
 
 export default function StartPage({ onEnter }: StartPageProps) {
-  const [phase, setPhase] = useState<"idle" | "loading" | "warp" | "done">("idle");
+  const { user, loading: authLoading } = useAuth();
+  const [phase, setPhase] = useState<"auth" | "idle" | "loading" | "warp" | "done">("auth");
   const [loadProgress, setLoadProgress] = useState(0);
   const [visibleLines, setVisibleLines] = useState(0);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  // When user is authenticated, move to idle phase
+  useEffect(() => {
+    if (!authLoading && user && phase === "auth") {
+      setPhase("idle");
+    }
+  }, [user, authLoading, phase]);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password.trim()) {
+      toast.error("Please enter both email and password");
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      if (authMode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
+        toast.success("Account created! Check your email to verify.");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw error;
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Authentication failed");
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
 
   const handleStart = useCallback(() => {
     setPhase("loading");
@@ -154,18 +200,201 @@ export default function StartPage({ onEnter }: StartPageProps) {
       </div>
 
       {/* Scan lines overlay */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.03]"
         style={{
-          backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 2px, hsl(var(--primary) / 0.1) 2px, hsl(var(--primary) / 0.1) 4px)",
+          backgroundImage:
+            "repeating-linear-gradient(0deg, transparent, transparent 2px, hsl(var(--primary) / 0.1) 2px, hsl(var(--primary) / 0.1) 4px)",
         }}
       />
 
       <AnimatePresence mode="wait">
-        {/* ─── IDLE: Logo + Start Button ─── */}
+        {/* ─── AUTH: Login / Signup ─── */}
+        {phase === "auth" && !authLoading && (
+          <motion.div
+            key="auth"
+            className="relative z-10 flex flex-col items-center justify-center h-full px-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.3, filter: "blur(40px)" }}
+            transition={{ duration: 0.8 }}
+          >
+            {/* Logo */}
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ duration: 1.2, type: "spring", damping: 10 }}
+              className="relative mb-6"
+            >
+              <div className="w-24 h-24 relative flex items-center justify-center">
+                <motion.div
+                  className="absolute inset-0 rounded-2xl neon-border"
+                  style={{ rotate: "45deg" }}
+                  animate={{
+                    boxShadow: [
+                      "0 0 20px hsl(var(--neon-blue) / 0.3), inset 0 0 20px hsl(var(--neon-blue) / 0.1)",
+                      "0 0 40px hsl(var(--neon-blue) / 0.6), inset 0 0 40px hsl(var(--neon-blue) / 0.2)",
+                      "0 0 20px hsl(var(--neon-blue) / 0.3), inset 0 0 20px hsl(var(--neon-blue) / 0.1)",
+                    ],
+                  }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                />
+                <motion.span
+                  className="font-display text-2xl font-bold neon-text-blue relative z-10"
+                  animate={{
+                    textShadow: [
+                      "0 0 10px hsl(var(--neon-blue) / 0.5)",
+                      "0 0 30px hsl(var(--neon-blue) / 0.8)",
+                      "0 0 10px hsl(var(--neon-blue) / 0.5)",
+                    ],
+                  }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                >
+                  OS
+                </motion.span>
+              </div>
+            </motion.div>
+
+            <motion.h1
+              className="text-4xl md:text-5xl font-display font-bold text-gradient-neon mb-1"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4, duration: 0.7 }}
+            >
+              LIFE OS
+            </motion.h1>
+
+            <motion.p
+              className="text-muted-foreground font-display text-[10px] tracking-[0.4em] mb-8"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.7 }}
+            >
+              IDENTITY VERIFICATION REQUIRED
+            </motion.p>
+
+            {/* Auth Form */}
+            <motion.form
+              onSubmit={handleAuth}
+              className="w-full max-w-sm space-y-4"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.9, duration: 0.6 }}
+            >
+              {/* Glass card */}
+              <div className="glass-panel rounded-xl p-6 space-y-4 border border-primary/20">
+                {/* Mode toggle */}
+                <div className="flex gap-1 p-1 rounded-lg bg-muted/30">
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("login")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md font-display text-xs tracking-wider transition-all duration-300 ${
+                      authMode === "login"
+                        ? "bg-primary/20 text-primary neon-border"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    LOGIN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("signup")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md font-display text-xs tracking-wider transition-all duration-300 ${
+                      authMode === "signup"
+                        ? "bg-primary/20 text-primary neon-border"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    REGISTER
+                  </button>
+                </div>
+
+                {/* Email */}
+                <div className="relative group">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <input
+                    type="email"
+                    placeholder="NEURAL ID (EMAIL)"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 bg-background/50 border border-primary/10 rounded-lg font-display text-xs tracking-wider text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 focus:shadow-[0_0_15px_hsl(var(--primary)/0.15)] transition-all"
+                    required
+                  />
+                </div>
+
+                {/* Password */}
+                <div className="relative group">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="ACCESS KEY (PASSWORD)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    minLength={6}
+                    className="w-full pl-10 pr-10 py-3 bg-background/50 border border-primary/10 rounded-lg font-display text-xs tracking-wider text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 focus:shadow-[0_0_15px_hsl(var(--primary)/0.15)] transition-all"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                {/* Submit */}
+                <motion.button
+                  type="submit"
+                  disabled={authSubmitting}
+                  className="relative w-full py-3 font-display text-xs tracking-[0.3em] uppercase overflow-hidden rounded-lg cursor-pointer disabled:opacity-50"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <div className="absolute inset-0 neon-border rounded-lg" />
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/20 to-transparent"
+                    animate={{ x: ["-100%", "200%"] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                  />
+                  <span className="relative z-10 neon-text-blue">
+                    {authSubmitting
+                      ? "AUTHENTICATING..."
+                      : authMode === "login"
+                      ? "VERIFY IDENTITY"
+                      : "CREATE NEURAL ID"}
+                  </span>
+                </motion.button>
+              </div>
+            </motion.form>
+
+            {/* Bottom decoration */}
+            <motion.div
+              className="absolute bottom-8 left-1/2 -translate-x-1/2 w-64 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 1.5, duration: 1 }}
+            />
+            <motion.p
+              className="absolute bottom-4 text-[10px] font-display tracking-widest text-muted-foreground/30"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 2 }}
+            >
+              SECURE AUTHENTICATION · ENCRYPTED CHANNEL
+            </motion.p>
+          </motion.div>
+        )}
+
+        {/* ─── IDLE: Authenticated — Start Button ─── */}
         {phase === "idle" && (
           <motion.div
             key="idle"
             className="relative z-10 flex flex-col items-center justify-center h-full"
+            initial={{ opacity: 0, scale: 0.8, filter: "blur(20px)" }}
+            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, scale: 1.2, filter: "blur(30px)" }}
             transition={{ duration: 0.8 }}
           >
@@ -180,20 +409,24 @@ export default function StartPage({ onEnter }: StartPageProps) {
                 <motion.div
                   className="absolute inset-0 rounded-2xl neon-border"
                   style={{ rotate: "45deg" }}
-                  animate={{ boxShadow: [
-                    "0 0 20px hsl(var(--neon-blue) / 0.3), inset 0 0 20px hsl(var(--neon-blue) / 0.1)",
-                    "0 0 40px hsl(var(--neon-blue) / 0.6), inset 0 0 40px hsl(var(--neon-blue) / 0.2)",
-                    "0 0 20px hsl(var(--neon-blue) / 0.3), inset 0 0 20px hsl(var(--neon-blue) / 0.1)",
-                  ]}}
+                  animate={{
+                    boxShadow: [
+                      "0 0 20px hsl(var(--neon-blue) / 0.3), inset 0 0 20px hsl(var(--neon-blue) / 0.1)",
+                      "0 0 40px hsl(var(--neon-blue) / 0.6), inset 0 0 40px hsl(var(--neon-blue) / 0.2)",
+                      "0 0 20px hsl(var(--neon-blue) / 0.3), inset 0 0 20px hsl(var(--neon-blue) / 0.1)",
+                    ],
+                  }}
                   transition={{ duration: 2, repeat: Infinity }}
                 />
                 <motion.span
                   className="font-display text-3xl font-bold neon-text-blue relative z-10"
-                  animate={{ textShadow: [
-                    "0 0 10px hsl(var(--neon-blue) / 0.5)",
-                    "0 0 30px hsl(var(--neon-blue) / 0.8)",
-                    "0 0 10px hsl(var(--neon-blue) / 0.5)",
-                  ]}}
+                  animate={{
+                    textShadow: [
+                      "0 0 10px hsl(var(--neon-blue) / 0.5)",
+                      "0 0 30px hsl(var(--neon-blue) / 0.8)",
+                      "0 0 10px hsl(var(--neon-blue) / 0.5)",
+                    ],
+                  }}
                   transition={{ duration: 2, repeat: Infinity }}
                 >
                   OS
@@ -239,7 +472,6 @@ export default function StartPage({ onEnter }: StartPageProps) {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              {/* Button border glow */}
               <motion.div
                 className="absolute inset-0 rounded-lg neon-border"
                 animate={{
@@ -251,7 +483,6 @@ export default function StartPage({ onEnter }: StartPageProps) {
                 }}
                 transition={{ duration: 2, repeat: Infinity }}
               />
-              {/* Sweep effect */}
               <motion.div
                 className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/20 to-transparent"
                 animate={{ x: ["-100%", "200%"] }}
@@ -289,7 +520,6 @@ export default function StartPage({ onEnter }: StartPageProps) {
             transition={{ duration: 0.6 }}
           >
             <div className="w-full max-w-xl px-8">
-              {/* Header */}
               <motion.div
                 className="flex items-center gap-3 mb-8"
                 initial={{ opacity: 0, x: -30 }}
@@ -299,7 +529,6 @@ export default function StartPage({ onEnter }: StartPageProps) {
                 <span className="font-display text-xs tracking-[0.3em] text-primary">SYSTEM INITIALIZATION</span>
               </motion.div>
 
-              {/* Loading lines */}
               <div className="space-y-4 mb-8">
                 {loadingLines.slice(0, visibleLines).map((line, i) => {
                   const Icon = line.icon;
@@ -334,7 +563,6 @@ export default function StartPage({ onEnter }: StartPageProps) {
                 })}
               </div>
 
-              {/* Progress bar */}
               <div className="relative">
                 <div className="h-1 bg-muted rounded-full overflow-hidden">
                   <motion.div
@@ -381,7 +609,6 @@ export default function StartPage({ onEnter }: StartPageProps) {
               </motion.h2>
             </motion.div>
 
-            {/* Radial flash */}
             <motion.div
               className="absolute inset-0 bg-primary/10"
               initial={{ opacity: 0 }}
@@ -391,7 +618,7 @@ export default function StartPage({ onEnter }: StartPageProps) {
           </motion.div>
         )}
 
-        {/* ─── DONE: White flash exit ─── */}
+        {/* ─── DONE: Flash exit ─── */}
         {phase === "done" && (
           <motion.div
             key="done"

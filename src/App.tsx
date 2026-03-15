@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
+import { AuthProvider } from "./contexts/AuthContext";
 import StartPage from "./pages/StartPage";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -22,27 +23,29 @@ const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <AnimatePresence>
-          {!entered && <StartPage onEnter={() => setEntered(true)} />}
-        </AnimatePresence>
-        {entered && (
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/habits" element={<HabitEngine />} />
-              <Route path="/simulator" element={<FutureSimulator />} />
-              <Route path="/skills" element={<SkillTreePage />} />
-              <Route path="/finance" element={<FinancePage />} />
-              <Route path="/health" element={<HealthPage />} />
-              <Route path="/timeline" element={<TimelinePage />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        )}
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <AnimatePresence>
+            {!entered && <StartPage onEnter={() => setEntered(true)} />}
+          </AnimatePresence>
+          {entered && (
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/habits" element={<HabitEngine />} />
+                <Route path="/simulator" element={<FutureSimulator />} />
+                <Route path="/skills" element={<SkillTreePage />} />
+                <Route path="/finance" element={<FinancePage />} />
+                <Route path="/health" element={<HealthPage />} />
+                <Route path="/timeline" element={<TimelinePage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          )}
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 };

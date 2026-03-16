@@ -115,7 +115,6 @@ export default function CyberSidebar() {
       >
         {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
       </button>
-      </button>
     </motion.aside>
   );
 }

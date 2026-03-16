@@ -17,6 +17,7 @@ export type Database = {
       activity_logs: {
         Row: {
           action: string
+          action_type: string
           created_at: string
           entity_id: string | null
           entity_type: string
@@ -26,6 +27,7 @@ export type Database = {
         }
         Insert: {
           action: string
+          action_type?: string
           created_at?: string
           entity_id?: string | null
           entity_type: string
@@ -35,11 +37,48 @@ export type Database = {
         }
         Update: {
           action?: string
+          action_type?: string
           created_at?: string
           entity_id?: string | null
           entity_type?: string
           id?: string
           metadata?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      analytics_daily: {
+        Row: {
+          created_at: string
+          date: string
+          focus_minutes: number
+          habits_completed: number
+          id: string
+          productivity_score: number
+          tasks_completed: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          focus_minutes?: number
+          habits_completed?: number
+          id?: string
+          productivity_score?: number
+          tasks_completed?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          focus_minutes?: number
+          habits_completed?: number
+          id?: string
+          productivity_score?: number
+          tasks_completed?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -122,9 +161,12 @@ export type Database = {
       habits: {
         Row: {
           color: string
+          completion_history: Json | null
           created_at: string
+          frequency: string
           id: string
           last_completed_at: string | null
+          longest_streak: number
           name: string
           streak: number
           target: number
@@ -133,9 +175,12 @@ export type Database = {
         }
         Insert: {
           color?: string
+          completion_history?: Json | null
           created_at?: string
+          frequency?: string
           id?: string
           last_completed_at?: string | null
+          longest_streak?: number
           name: string
           streak?: number
           target?: number
@@ -144,9 +189,12 @@ export type Database = {
         }
         Update: {
           color?: string
+          completion_history?: Json | null
           created_at?: string
+          frequency?: string
           id?: string
           last_completed_at?: string | null
+          longest_streak?: number
           name?: string
           streak?: number
           target?: number
@@ -191,6 +239,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          timezone: string | null
           updated_at: string
         }
         Insert: {
@@ -198,6 +247,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          timezone?: string | null
           updated_at?: string
         }
         Update: {
@@ -205,6 +255,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          timezone?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -215,9 +266,11 @@ export type Database = {
           created_at: string
           description: string | null
           due_date: string | null
+          estimated_minutes: number | null
           id: string
           priority: string
           status: string
+          tags: Json | null
           title: string
           updated_at: string
           user_id: string
@@ -227,9 +280,11 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          estimated_minutes?: number | null
           id?: string
           priority?: string
           status?: string
+          tags?: Json | null
           title: string
           updated_at?: string
           user_id: string
@@ -239,9 +294,11 @@ export type Database = {
           created_at?: string
           description?: string | null
           due_date?: string | null
+          estimated_minutes?: number | null
           id?: string
           priority?: string
           status?: string
+          tags?: Json | null
           title?: string
           updated_at?: string
           user_id?: string

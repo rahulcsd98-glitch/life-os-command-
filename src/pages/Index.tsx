@@ -22,6 +22,18 @@ const Index = () => {
   const [booting, setBooting] = useState(true);
   const [bootIndex, setBootIndex] = useState(0);
   const [systemReady, setSystemReady] = useState(false);
+  const { data: habits } = useSupabaseQuery("habits");
+  const { data: tasks } = useSupabaseQuery("tasks");
+  const { data: goals } = useSupabaseQuery("goals");
+
+  const maxStreak = habits.length > 0 ? Math.max(...habits.map((h: any) => h.streak)) : 0;
+
+  const stats = [
+    { label: "Habits Tracked", value: String(habits.length), change: habits.length > 0 ? `+${habits.length}` : "0", icon: Target, color: "primary" },
+    { label: "Day Streak", value: String(maxStreak), change: maxStreak > 0 ? `+1` : "0", icon: Zap, color: "neon-green" },
+    { label: "Tasks Active", value: String(tasks.filter((t: any) => t.status !== "done").length), change: "", icon: Brain, color: "secondary" },
+    { label: "Goals", value: String(goals.length), change: goals.length > 0 ? `${goals.filter((g: any) => g.status === "active").length} active` : "0", icon: Activity, color: "accent" },
+  ];
 
   useEffect(() => {
     if (bootIndex < bootLines.length) {

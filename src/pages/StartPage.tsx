@@ -3,8 +3,9 @@ import { useState, useEffect, useCallback } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
-import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint, Lock, Mail, Eye, EyeOff, UserPlus, LogIn } from "lucide-react";
+import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint, Lock, Mail, Eye, EyeOff, UserPlus, LogIn, Chrome } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 

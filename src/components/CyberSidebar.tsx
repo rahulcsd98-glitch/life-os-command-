@@ -29,6 +29,8 @@ export default function CyberSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <motion.aside

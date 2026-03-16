@@ -11,7 +11,9 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Life Dashboard", path: "/" },
@@ -27,6 +29,7 @@ export default function CyberSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { signOut } = useAuth();
 
   return (
     <motion.aside
@@ -94,6 +97,15 @@ export default function CyberSidebar() {
           );
         })}
       </nav>
+
+      {/* Logout */}
+      <button
+        onClick={signOut}
+        className="flex items-center justify-center gap-2 h-10 mx-2 mb-1 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-xs font-display tracking-wider"
+      >
+        <LogOut className="w-4 h-4" />
+        {!collapsed && "DISCONNECT"}
+      </button>
 
       {/* Collapse toggle */}
       <button

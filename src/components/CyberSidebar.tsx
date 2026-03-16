@@ -99,12 +99,22 @@ export default function CyberSidebar() {
         })}
       </nav>
 
+      {/* Logout */}
+      <button
+        onClick={signOut}
+        className="flex items-center justify-center gap-2 h-10 mx-2 mb-1 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-xs font-display tracking-wider"
+      >
+        <LogOut className="w-4 h-4" />
+        {!collapsed && "DISCONNECT"}
+      </button>
+
       {/* Collapse toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
         className="flex items-center justify-center h-12 border-t border-border/30 text-muted-foreground hover:text-primary transition-colors"
       >
         {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+      </button>
       </button>
     </motion.aside>
   );

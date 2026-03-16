@@ -30,7 +30,6 @@ export default function CyberSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { signOut } = useAuth();
-  const navigate = useNavigate();
 
   return (
     <motion.aside

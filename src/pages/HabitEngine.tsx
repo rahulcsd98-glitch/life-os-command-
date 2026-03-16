@@ -2,22 +2,29 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import HabitGraph from "@/components/HabitGraph";
-import { useSupabaseQuery, useSupabaseMutation } from "@/hooks/useSupabaseCrud";
+import { useSupabaseQuery } from "@/hooks/useSupabaseCrud";
+import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
+import { completeHabit, createHabit, deleteHabit } from "@/services/lifeOsService";
+import { useAuth } from "@/contexts/AuthContext";
 import { Plus, Check } from "lucide-react";
 import { toast } from "sonner";
 
 export default function HabitEngine() {
+  const { user } = useAuth();
   const { data: habits, loading, refetch } = useSupabaseQuery("habits", { orderBy: "created_at" });
-  const { insert, update, remove } = useSupabaseMutation("habits");
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState("");
   const [newTarget, setNewTarget] = useState(30);
   const [newColor, setNewColor] = useState("neon-blue");
+  const [newFrequency, setNewFrequency] = useState("daily");
+
+  // Realtime updates
+  useRealtimeSubscription("habits", refetch);
 
   const handleAdd = async () => {
-    if (!newName.trim()) return;
+    if (!newName.trim() || !user) return;
     try {
-      await insert({ name: newName.trim(), target: newTarget, color: newColor });
+      await createHabit(user.id, { name: newName.trim(), target: newTarget, color: newColor, frequency: newFrequency });
       setNewName("");
       setNewTarget(30);
       setShowAdd(false);
@@ -30,11 +37,9 @@ export default function HabitEngine() {
 
   const handleComplete = async (habit: any) => {
     try {
-      await update(habit.id, {
-        streak: habit.streak + 1,
-        last_completed_at: new Date().toISOString(),
-      });
+      await completeHabit(habit.id);
       refetch();
+      toast.success("Habit completed! Streak updated.");
     } catch (err: any) {
       toast.error(err.message);
     }
@@ -42,7 +47,7 @@ export default function HabitEngine() {
 
   const handleDelete = async (id: string) => {
     try {
-      await remove(id);
+      await deleteHabit(id);
       refetch();
       toast.success("Habit removed");
     } catch (err: any) {
@@ -81,10 +86,17 @@ export default function HabitEngine() {
               placeholder="Habit name..."
               className="w-full px-4 py-2 bg-background/50 border border-border rounded-lg font-display text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50"
             />
-            <div className="flex gap-4 items-center">
+            <div className="flex gap-4 items-center flex-wrap">
               <div className="flex gap-2 items-center">
                 <span className="text-xs text-muted-foreground">Target:</span>
                 <input type="number" value={newTarget} onChange={(e) => setNewTarget(Number(e.target.value))} className="w-16 px-2 py-1 bg-background/50 border border-border rounded text-sm text-foreground" />
+              </div>
+              <div className="flex gap-2 items-center">
+                <span className="text-xs text-muted-foreground">Freq:</span>
+                <select value={newFrequency} onChange={(e) => setNewFrequency(e.target.value)} className="px-2 py-1 bg-background/50 border border-border rounded text-sm text-foreground">
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
               </div>
               <div className="flex gap-2 items-center">
                 <span className="text-xs text-muted-foreground">Color:</span>
@@ -118,6 +130,7 @@ export default function HabitEngine() {
                 <div className="flex items-center gap-2 mb-3">
                   <div className={dotClass(h.color)} />
                   <span className="text-sm font-medium text-foreground flex-1">{h.name}</span>
+                  <span className="text-[10px] text-muted-foreground font-display uppercase">{h.frequency}</span>
                   <button onClick={() => handleComplete(h)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-primary/20" title="Complete today">
                     <Check className="w-4 h-4 text-neon-green" />
                   </button>
@@ -128,6 +141,9 @@ export default function HabitEngine() {
                     <span className="text-2xl font-display font-bold text-foreground">{h.streak}</span>
                     <span className="text-xs text-muted-foreground ml-1">/ {h.target} days</span>
                   </div>
+                  {h.longest_streak > 0 && (
+                    <span className="text-[10px] text-muted-foreground">Best: {h.longest_streak}</span>
+                  )}
                 </div>
                 <div className="mt-3 h-1.5 bg-muted rounded-full overflow-hidden">
                   <motion.div

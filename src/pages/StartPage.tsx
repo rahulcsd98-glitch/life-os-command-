@@ -3,8 +3,9 @@ import { useState, useEffect, useCallback } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
-import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint, Lock, Mail, Eye, EyeOff, UserPlus, LogIn } from "lucide-react";
+import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint, Lock, Mail, Eye, EyeOff, UserPlus, LogIn, Chrome } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -366,6 +367,23 @@ export default function StartPage({ onEnter }: StartPageProps) {
                       ? "VERIFY IDENTITY"
                       : "CREATE NEURAL ID"}
                   </span>
+                </motion.button>
+
+                {/* Google Sign In */}
+                <motion.button
+                  type="button"
+                  onClick={async () => {
+                    const { error } = await lovable.auth.signInWithOAuth("google", {
+                      redirect_uri: window.location.origin,
+                    });
+                    if (error) toast.error(error.message || "Google sign-in failed");
+                  }}
+                  className="relative w-full py-3 font-display text-xs tracking-[0.2em] uppercase overflow-hidden rounded-lg cursor-pointer flex items-center justify-center gap-2 border border-border/30 hover:bg-muted/20 transition-colors"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <Chrome className="w-4 h-4 text-primary" />
+                  <span className="text-muted-foreground">SIGN IN WITH GOOGLE</span>
                 </motion.button>
               </div>
             </motion.form>

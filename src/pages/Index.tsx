@@ -6,8 +6,9 @@ import HabitGraph from "@/components/HabitGraph";
 import EnergyHeatmap from "@/components/EnergyHeatmap";
 import FocusMeter from "@/components/FocusMeter";
 import FuturePredictionPanel from "@/components/FuturePredictionPanel";
-import { Zap, Activity, Target, Brain, Shield, Wifi } from "lucide-react";
-import { useSupabaseQuery } from "@/hooks/useSupabaseCrud";
+import { Zap, Activity, Target, Brain, Shield, Wifi, Clock } from "lucide-react";
+import { useDashboardData } from "@/hooks/useDashboardData";
+import { formatDistanceToNow } from "date-fns";
 
 const bootLines = [
   "INITIALIZING LIFE OS v3.7.1...",
@@ -22,16 +23,21 @@ const Index = () => {
   const [booting, setBooting] = useState(true);
   const [bootIndex, setBootIndex] = useState(0);
   const [systemReady, setSystemReady] = useState(false);
-  const { data: habits } = useSupabaseQuery("habits");
-  const { data: tasks } = useSupabaseQuery("tasks");
-  const { data: goals } = useSupabaseQuery("goals");
+  const { data, loading } = useDashboardData();
+
+  const habits = data?.habits ?? [];
+  const tasks = data?.tasks ?? [];
+  const goals = data?.goals ?? [];
+  const recentActivity = data?.recentActivity ?? [];
+  const weeklyAnalytics = data?.weeklyAnalytics ?? [];
 
   const maxStreak = habits.length > 0 ? Math.max(...habits.map((h: any) => h.streak)) : 0;
+  const todayScore = weeklyAnalytics.length > 0 ? weeklyAnalytics[0]?.productivity_score ?? 0 : 0;
 
   const stats = [
     { label: "Habits Tracked", value: String(habits.length), change: habits.length > 0 ? `+${habits.length}` : "0", icon: Target, color: "primary" },
     { label: "Day Streak", value: String(maxStreak), change: maxStreak > 0 ? `+1` : "0", icon: Zap, color: "neon-green" },
-    { label: "Tasks Active", value: String(tasks.filter((t: any) => t.status !== "done").length), change: "", icon: Brain, color: "secondary" },
+    { label: "Tasks Active", value: String(tasks.filter((t: any) => t.status !== "completed").length), change: `${tasks.filter((t: any) => t.status === "completed").length} done`, icon: Brain, color: "secondary" },
     { label: "Goals", value: String(goals.length), change: goals.length > 0 ? `${goals.filter((g: any) => g.status === "active").length} active` : "0", icon: Activity, color: "accent" },
   ];
 
@@ -106,7 +112,7 @@ const Index = () => {
             className="h-full overflow-y-auto scrollbar-cyber"
           >
             <div className="p-6 space-y-6">
-              {/* Cinematic Header */}
+              {/* Header */}
               <motion.div
                 initial={{ opacity: 0, y: -60, rotateX: 40 }}
                 animate={{ opacity: 1, y: 0, rotateX: 0 }}
@@ -140,7 +146,7 @@ const Index = () => {
                       </span>
                       <span className="text-border">|</span>
                       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Wifi className="w-3 h-3" /> SYNCED
+                        <Wifi className="w-3 h-3" /> REALTIME
                       </span>
                     </motion.div>
                   </div>
@@ -154,12 +160,11 @@ const Index = () => {
                       <span className="font-display text-xs neon-text-blue">OS</span>
                     </div>
                     <div>
-                      <p className="text-xs font-display text-foreground">v3.7.1</p>
-                      <p className="text-[10px] text-muted-foreground">Build 2026.03</p>
+                      <p className="text-xs font-display text-foreground">Score: {todayScore}%</p>
+                      <p className="text-[10px] text-muted-foreground">Productivity</p>
                     </div>
                   </motion.div>
                 </div>
-                {/* Scan line */}
                 <motion.div
                   className="absolute inset-0 pointer-events-none"
                   initial={{ opacity: 1 }}
@@ -170,46 +175,22 @@ const Index = () => {
                 </motion.div>
               </motion.div>
 
-              {/* Stats Row - Staggered 3D flip entrance */}
+              {/* Stats Row */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {stats.map((stat, i) => (
                   <motion.div
                     key={stat.label}
-                    initial={{
-                      opacity: 0,
-                      rotateY: 90,
-                      scale: 0.5,
-                      z: -200,
-                    }}
-                    animate={{
-                      opacity: 1,
-                      rotateY: 0,
-                      scale: 1,
-                      z: 0,
-                    }}
-                    transition={{
-                      delay: 0.3 + i * 0.12,
-                      duration: 0.7,
-                      type: "spring",
-                      damping: 12,
-                    }}
-                    whileHover={{
-                      scale: 1.05,
-                      y: -4,
-                      boxShadow: "0 0 30px hsl(var(--neon-blue) / 0.2)",
-                    }}
+                    initial={{ opacity: 0, rotateY: 90, scale: 0.5, z: -200 }}
+                    animate={{ opacity: 1, rotateY: 0, scale: 1, z: 0 }}
+                    transition={{ delay: 0.3 + i * 0.12, duration: 0.7, type: "spring", damping: 12 }}
+                    whileHover={{ scale: 1.05, y: -4, boxShadow: "0 0 30px hsl(var(--neon-blue) / 0.2)" }}
                     className="glass-panel p-4 cursor-default relative overflow-hidden group"
                     style={{ transformStyle: "preserve-3d", perspective: "600px" }}
                   >
-                    {/* Holographic shimmer on hover */}
-                    <motion.div
-                      className="absolute inset-0 holographic-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                    />
+                    <motion.div className="absolute inset-0 holographic-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     <div className="relative z-10">
                       <div className="flex items-center justify-between mb-2">
-                        <p className="text-[10px] font-display tracking-wider text-muted-foreground uppercase">
-                          {stat.label}
-                        </p>
+                        <p className="text-[10px] font-display tracking-wider text-muted-foreground uppercase">{stat.label}</p>
                         <stat.icon className="w-3.5 h-3.5 text-primary opacity-50" />
                       </div>
                       <div className="flex items-end gap-2">
@@ -237,7 +218,6 @@ const Index = () => {
 
               {/* Bento Grid Layout */}
               <div className="grid grid-cols-12 gap-4">
-                {/* Life Score - Left tall */}
                 <motion.div
                   className="col-span-12 md:col-span-4 lg:col-span-3"
                   initial={{ opacity: 0, x: -100, rotateZ: -5 }}
@@ -247,7 +227,6 @@ const Index = () => {
                   <LifeScoreGauge />
                 </motion.div>
 
-                {/* Habit Graph - Center wide */}
                 <motion.div
                   className="col-span-12 md:col-span-8 lg:col-span-5"
                   initial={{ opacity: 0, y: 80, scale: 0.8 }}
@@ -257,7 +236,6 @@ const Index = () => {
                   <HabitGraph />
                 </motion.div>
 
-                {/* Focus Meter - Right */}
                 <motion.div
                   className="col-span-12 sm:col-span-6 lg:col-span-4 row-span-2"
                   initial={{ opacity: 0, x: 100, rotateY: -30 }}
@@ -268,7 +246,6 @@ const Index = () => {
                   <FuturePredictionPanel />
                 </motion.div>
 
-                {/* Energy Heatmap - Bottom left wide */}
                 <motion.div
                   className="col-span-12 md:col-span-5 lg:col-span-5"
                   initial={{ opacity: 0, y: 60, rotateX: 15 }}
@@ -279,7 +256,6 @@ const Index = () => {
                   <EnergyHeatmap />
                 </motion.div>
 
-                {/* Focus Meter small */}
                 <motion.div
                   className="col-span-12 sm:col-span-6 md:col-span-3 lg:col-span-3"
                   initial={{ opacity: 0, scale: 0, rotate: 180 }}
@@ -289,6 +265,29 @@ const Index = () => {
                   <FocusMeter />
                 </motion.div>
               </div>
+
+              {/* Recent Activity Feed */}
+              {recentActivity.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 1.3 }}
+                  className="glass-panel p-5"
+                >
+                  <h3 className="text-xs font-display tracking-[0.2em] text-muted-foreground mb-3 uppercase">Recent Activity</h3>
+                  <div className="space-y-2 max-h-40 overflow-y-auto scrollbar-cyber">
+                    {recentActivity.slice(0, 8).map((a: any) => (
+                      <div key={a.id} className="flex items-center gap-3 text-xs">
+                        <Clock className="w-3 h-3 text-primary/50 shrink-0" />
+                        <span className="text-foreground/80">{a.action.replace(/_/g, " ")}</span>
+                        <span className="text-muted-foreground ml-auto text-[10px]">
+                          {formatDistanceToNow(new Date(a.created_at), { addSuffix: true })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
 
               {/* System Status Bar */}
               {systemReady && (
@@ -301,16 +300,16 @@ const Index = () => {
                   <span>MODULES: 7 ACTIVE</span>
                   <div className="flex items-center gap-4">
                     <span className="flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-neon-green" /> CPU 23%
+                      <span className="w-1 h-1 rounded-full bg-neon-green" /> REALTIME
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-primary" /> MEM 48%
+                      <span className="w-1 h-1 rounded-full bg-primary" /> TASKS {tasks.length}
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-secondary" /> NET 99ms
+                      <span className="w-1 h-1 rounded-full bg-secondary" /> HABITS {habits.length}
                     </span>
                   </div>
-                  <span>UPTIME: 47 DAYS</span>
+                  <span>SCORE: {todayScore}%</span>
                 </motion.div>
               )}
             </div>

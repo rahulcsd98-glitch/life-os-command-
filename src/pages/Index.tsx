@@ -7,13 +7,7 @@ import EnergyHeatmap from "@/components/EnergyHeatmap";
 import FocusMeter from "@/components/FocusMeter";
 import FuturePredictionPanel from "@/components/FuturePredictionPanel";
 import { Zap, Activity, Target, Brain, Shield, Wifi } from "lucide-react";
-
-const stats = [
-  { label: "Habits Tracked", value: "12", change: "+3", icon: Target, color: "primary" },
-  { label: "Day Streak", value: "47", change: "+1", icon: Zap, color: "neon-green" },
-  { label: "Skills Active", value: "8", change: "+2", icon: Brain, color: "secondary" },
-  { label: "Focus Hours", value: "6.2h", change: "+0.5", icon: Activity, color: "accent" },
-];
+import { useSupabaseQuery } from "@/hooks/useSupabaseCrud";
 
 const bootLines = [
   "INITIALIZING LIFE OS v3.7.1...",

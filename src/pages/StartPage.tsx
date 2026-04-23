@@ -4,8 +4,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
 import { Hexagon, Zap, Shield, Cpu, Globe, Fingerprint, Lock, Mail, Eye, EyeOff, UserPlus, LogIn, Chrome } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/lib/supabase";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -373,8 +373,11 @@ export default function StartPage({ onEnter }: StartPageProps) {
                 <motion.button
                   type="button"
                   onClick={async () => {
-                    const { error } = await lovable.auth.signInWithOAuth("google", {
-                      redirect_uri: window.location.origin,
+                    const { error } = await supabase.auth.signInWithOAuth({
+                      provider: "google",
+                      options: {
+                        redirectTo: window.location.origin,
+                      },
                     });
                     if (error) toast.error(error.message || "Google sign-in failed");
                   }}

@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase";
 
 // ─── TASKS ───
 export async function createTask(userId: string, task: {
